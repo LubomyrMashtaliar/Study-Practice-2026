@@ -103,3 +103,109 @@ async def save_transaction(
         )
 
         await database.commit()
+
+
+async def get_balance(user_id: int) -> tuple[float, float, float]:
+    async with aiosqlite.connect(DATABASE_NAME) as database:
+        cursor = await database.execute(
+            """
+            SELECT
+                COALESCE(
+                    SUM(
+                        CASE
+                            WHEN transaction_type = 'income'
+                            THEN amount
+                            ELSE 0
+                        END
+                    ),
+                    0
+                ) AS total_income,
+                COALESCE(
+                    SUM(
+                        CASE
+                            WHEN transaction_type = 'expense'
+                            THEN amount
+                            ELSE 0
+                        END
+                    ),
+                    0
+                ) AS total_expense
+            FROM transactions
+            WHERE user_id = ?
+            """,
+            (user_id,),
+        )
+
+        row = await cursor.fetchone()
+
+    income = float(row[0]) if row else 0.0
+    expense = float(row[1]) if row else 0.0
+    balance = income - expense
+
+    return income, expense, balance
+
+
+async def get_last_transactions(
+    user_id: int,
+    limit: int = 10,
+) -> list[tuple]:
+    async with aiosqlite.connect(DATABASE_NAME) as database:
+        cursor = await database.execute(
+            """
+            SELECT
+                id,
+                transaction_type,
+                amount,
+                category,
+                comment,
+                created_at
+            FROM transactions
+            WHERE user_id = ?
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (user_id, limit),
+        )
+
+        rows = await cursor.fetchall()
+
+    return rows
+
+
+async def get_expense_statistics(user_id: int) -> list[tuple]:
+    async with aiosqlite.connect(DATABASE_NAME) as database:
+        cursor = await database.execute(
+            """
+            SELECT
+                category,
+                SUM(amount) AS category_total
+            FROM transactions
+            WHERE user_id = ?
+              AND transaction_type = 'expense'
+            GROUP BY category
+            ORDER BY category_total DESC
+            """,
+            (user_id,),
+        )
+
+        rows = await cursor.fetchall()
+
+    return rows
+
+
+async def delete_transaction(
+    user_id: int,
+    transaction_id: int,
+) -> bool:
+    async with aiosqlite.connect(DATABASE_NAME) as database:
+        cursor = await database.execute(
+            """
+            DELETE FROM transactions
+            WHERE id = ? AND user_id = ?
+            """,
+            (transaction_id, user_id),
+        )
+
+        await database.commit()
+
+        return cursor.rowcount > 0

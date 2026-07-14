@@ -5,3 +5,7 @@ class AddTransaction(StatesGroup):
     amount = State()
     category = State()
     comment = State()
+
+
+class DeleteTransaction(StatesGroup):
+    transaction_id = State()

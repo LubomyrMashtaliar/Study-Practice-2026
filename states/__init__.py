@@ -1,3 +1,3 @@
-from .transactions import AddTransaction
+from .transactions import AddTransaction, DeleteTransaction
 
-__all__ = ["AddTransaction"]
+__all__ = ["AddTransaction", "DeleteTransaction"]
