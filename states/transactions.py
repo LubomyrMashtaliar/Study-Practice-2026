@@ -1,1 +1,7 @@
-from aiogram.fsm.state import StatesGroup
+from aiogram.fsm.state import State, StatesGroup
+
+
+class AddTransaction(StatesGroup):
+    amount = State()
+    category = State()
+    comment = State()
